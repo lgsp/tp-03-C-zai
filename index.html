@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Correction TP3 C - Tableaux Statiques</title>
+    
+    <!-- CodeMirror CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --primary-color: #569cd6;
+            --accent-color: #ce9178;
+            --success-color: #4ec9b0;
+            --secondary-bg: #252526;
+            --border-color: #3e3e42;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: var(--text-color); background-color: var(--bg-color); margin: 0; display: flex; height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 280px; background: var(--secondary-bg); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; z-index: 100; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-header h2 { margin: 0; font-size: 1.1rem; color: var(--primary-color); }
+        .sidebar-header p { margin: 5px 0 0; font-size: 0.8rem; color: #888; }
+        .nav-list { list-style: none; padding: 0; margin: 0; }
+        .nav-item { border-bottom: 1px solid #2d2d2d; }
+        .nav-link { display: block; padding: 10px 20px; text-decoration: none; color: #ccc; font-size: 0.9rem; transition: all 0.2s; }
+        .nav-link:hover { background-color: #333; padding-left: 25px; color: white; }
+        .nav-link.active { background-color: #37373d; border-left: 3px solid var(--primary-color); color: white; }
+        .nav-section { padding: 15px 20px 5px; font-weight: bold; font-size: 0.75rem; text-transform: uppercase; color: #666; letter-spacing: 1px; }
+
+        /* Main Content */
+        .main-wrapper { margin-left: 280px; flex: 1; display: flex; flex-direction: column; height: 100vh; }
+        .top-bar { background: var(--secondary-bg); padding: 15px 30px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .top-bar h1 { font-size: 1.2rem; margin: 0; color: var(--primary-color); font-weight: normal; }
+        .content-container { flex: 1; padding: 30px; overflow-y: auto; background: #1e1e1e; }
+
+        /* Sections */
+        .section { margin-bottom: 40px; background: var(--secondary-bg); border-radius: 8px; border: 1px solid var(--border-color); overflow: hidden; }
+        .section-header { padding: 15px 20px; background: #2d2d2d; border-bottom: 1px solid var(--border-color); }
+        .section-title { color: var(--success-color); margin: 0; font-size: 1.2rem; }
+        .section-content { padding: 20px; }
+        
+        .question-text { color: #dcdcaa; margin-bottom: 15px; font-style: italic; }
+        .info-box { background: rgba(86, 156, 214, 0.1); border-left: 4px solid var(--primary-color); padding: 10px 15px; margin-bottom: 15px; font-size: 0.9rem; }
+
+        /* Code Editor Area */
+        .editor-container { margin-top: 15px; border-radius: 6px; overflow: hidden; border: 1px solid #3e3e42; }
+        .editor-header { background: #333; padding: 8px 15px; display: flex; justify-content: space-between; align-items: center; }
+        .file-name { font-family: monospace; color: #888; font-size: 0.85rem; }
+        .btn { border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; margin-left: 5px; transition: opacity 0.2s; }
+        .btn-run { background-color: #4ec9b0; color: #1e1e1e; font-weight: bold; }
+        .btn-download { background-color: #555; color: white; }
+        .btn:hover { opacity: 0.8; }
+        
+        .CodeMirror { height: auto; border-bottom: 1px solid #333; font-size: 14px; }
+        
+        .output-area { background: #000; color: #00ff00; font-family: 'Courier New', Courier, monospace; padding: 15px; min-height: 50px; white-space: pre-wrap; font-size: 14px; }
+        .output-error { color: #ff5555; }
+        .output-log { color: #aaaaaa; font-size: 0.9em; }
+
+        /* Contact Section */
+        .contact-section { background-color: #252526; padding: 40px; border-top: 2px solid #3e3e42; margin-top: 40px; }
+        .contact-title { text-align: center; color: white; margin-bottom: 30px; }
+        .contact-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+        .contact-card { background: white; padding: 20px; border-radius: 8px; text-decoration: none; color: #333; width: 220px; text-align: center; transition: transform 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .contact-card:hover { transform: translateY(-5px); }
+        .contact-card h3 { margin: 10px 0; font-size: 1rem; color: #1e1e1e; }
+        .contact-card p { font-size: 0.85rem; color: #666; margin-bottom: 15px; }
+        .qr-code { width: 100px; height: 100px; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; border: 1px solid; }
+        .contact-footer { text-align: center; color: #666; margin-top: 30px; font-size: 0.9rem; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { position: relative; width: 100%; height: auto; }
+            .main-wrapper { margin-left: 0; }
+        }
+    </style>
+    
+    <!-- CodeMirror JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/edit/closebrackets.min.js"></script>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>TP3 C : Tableaux Statiques</h2>
+            <p>MP2I – 2025‑2026</p>
+        </div>
+        <ul class="nav-list">
+            <li class="nav-section">Exercice 1</li>
+            <li class="nav-item"><a href="#q11" class="nav-link">Q1.1-1.4 Parcours & Sommes</a></li>
+            <li class="nav-item"><a href="#q15" class="nav-link">Q1.5-1.7 Recherche</a></li>
+            <li class="nav-item"><a href="#q18" class="nav-link">Q1.8-1.13 Indices & Tri</a></li>
+            
+            <li class="nav-section">Exercice 2</li>
+            <li class="nav-item"><a href="#q21" class="nav-link">Q2.1-2.5 Affichage & Base</a></li>
+            <li class="nav-item"><a href="#q26" class="nav-link">Q2.6-2.8 Représentations</a></li>
+            <li class="nav-item"><a href="#q29" class="nav-link">Q2.9-2.13 Opérations Arith.</a></li>
+            <li class="nav-item"><a href="#q214" class="nav-link">Q2.14-2.15 Décalage & Mult</a></li>
+            
+            <li class="nav-section">Exercice 3</li>
+            <li class="nav-item"><a href="#q31" class="nav-link">Q3.1-3.7 Mise en valeur</a></li>
+
+            <li class="nav-section">Contact</li>
+            <li class="nav-item"><a href="#contact" class="nav-link">Ressources & Aide</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <header class="top-bar">
+            <h1>Correction du TP3 : Tableaux Statiques</h1>
+            <span>Lycée international de Valbonne</span>
+        </header>
+
+        <main class="content-container">
+            
+            <!-- EXERCICE 1 -->
+            <section id="q11" class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Exercice 1 : Manipulation de tableaux</h2>
+                </div>
+                <div class="section-content">
+                    <div class="info-box">
+                        <strong>Rappel :</strong> La taille des tableaux est définie par la macro <code>#define TAILLE 8</code>. Les fonctions prennent la taille en argument pour être génériques, mais on utilisera TAILLE pour les tests.
+                    </div>
+
+                    <h3>Q1.2 - Q1.4 : Affichage, Reset, Somme</h3>
+                    <div class="editor-container">
+                        <div class="editor-header">
+                            <span class="file-name">exo1_basics.c</span>
+                            <div>
+                                <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                            </div>
+                        </div>
+                        <textarea>
+#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+#include &lt;assert.h&gt;
+
+#define TAILLE 8
+
+// Q1.2
+void affiche_tab(int taille, int tab[]) {
+    for (int i = 0; i < taille; i++) {
+        printf("%d ", tab[i]);
+    }
+    printf("\n");
+}
+
+// Q1.3
+void reset(int taille, int tab[], int v) {
+    for (int i = 0; i < taille; i++) {
+        tab[i] = v;
+    }
+}
+
+// Q1.4
+int somme(int taille, int tab[]) {
+    int s = 0;
+    for (int i = 0; i < taille; i++) {
+        s += tab[i];
+    }
+    return s;
+}
+
+int main(void) {
+    int t[TAILLE] = {1, 2, 3, 4, 5, 6, 7, 8};
+    printf("Tableau initial : ");
+    affiche_tab(TAILLE, t);
+    
+    printf("Somme : %d\n", somme(TAILLE, t));
+    
+    reset(TAILLE, t, -1);
+    printf("Apres reset : ");
+    affiche_tab(TAILLE, t);
+    
+    return 0;
+}</textarea>
+                    </div>
+
+                    <div id="q15" style="margin-top: 20px;">
+                        <h3>Q1.5 - Q1.7 : Sommes spécifiques et Minimum</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">exo1_sums_min.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt; // Pour INT_MAX
+
+#define TAILLE 8
+
+// Q1.5 : Somme aux indices pairs (0, 2, 4...)
+int somme_ipairs(int taille, int tab[]) {
+    int s = 0;
+    for (int i = 0; i < taille; i += 2) {
+        s += tab[i];
+    }
+    return s;
+}
+
+// Q1.6 : Somme des éléments pairs
+int somme_epairs(int taille, int tab[]) {
+    int s = 0;
+    for (int i = 0; i < taille; i++) {
+        if (tab[i] % 2 == 0) {
+            s += tab[i];
+        }
+    }
+    return s;
+}
+
+// Q1.7 : Minimum
+int mintab(int taille, int tab[]) {
+    if (taille == 0) return INT_MAX; // Gestion erreur
+    int m = tab[0];
+    for (int i = 1; i < taille; i++) {
+        if (tab[i] < m) m = tab[i];
+    }
+    return m;
+}
+
+int main(void) {
+    int t[TAILLE] = {10, 3, 5, 2, 8, 1, 4, 6};
+    printf("Tab: ");
+    for(int i=0; i<TAILLE; i++) printf("%d ", t[i]);
+    printf("\n");
+    
+    printf("Somme indices pairs (0,2,4...) : %d\n", somme_ipairs(TAILLE, t));
+    printf("Somme elements pairs : %d\n", somme_epairs(TAILLE, t));
+    printf("Minimum : %d\n", mintab(TAILLE, t));
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+
+                    <div id="q18" style="margin-top: 20px;">
+                        <h3>Q1.8 - Q1.13 : Recherche et Ordre</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">exo1_search.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+
+#define TAILLE 8
+
+// Q1.8
+bool present(int taille, int tab[], int element) {
+    int i = 0;
+    while (i < taille) {
+        if (tab[i] == element) return true;
+        i++;
+    }
+    return false;
+}
+
+// Q1.9
+int dernier_indice(int taille, int tab[], int element) {
+    int idx = -1;
+    for (int i = 0; i < taille; i++) {
+        if (tab[i] == element) idx = i;
+    }
+    return idx;
+}
+
+// Q1.10
+int premier_indice(int taille, int tab[], int element) {
+    for (int i = 0; i < taille; i++) {
+        if (tab[i] == element) return i;
+    }
+    return -1;
+}
+
+// Q1.11
+int occurrences(int taille, int tab[], int element) {
+    int cpt = 0;
+    for (int i = 0; i < taille; i++) {
+        if (tab[i] == element) cpt++;
+    }
+    return cpt;
+}
+
+// Q1.12
+bool croissant(int taille, int tab[]) {
+    for (int i = 0; i < taille - 1; i++) {
+        if (tab[i] > tab[i+1]) return false;
+    }
+    return true;
+}
+
+// Q1.13
+int croissantjusqua(int taille, int tab[]) {
+    for (int i = 0; i < taille - 1; i++) {
+        if (tab[i] > tab[i+1]) return i; // On retourne l'indice de la "cassure"
+    }
+    return taille;
+}
+
+int main(void) {
+    int t[TAILLE] = {1, 2, 3, 2, 5, 6, 7, 8};
+    printf("Tableau : 1 2 3 2 5 6 7 8\n");
+    
+    printf("Present(3) ? %s\n", present(TAILLE, t, 3) ? "Oui" : "Non");
+    printf("Dernier indice de 2 : %d\n", dernier_indice(TAILLE, t, 2));
+    printf("Premier indice de 2 : %d\n", premier_indice(TAILLE, t, 2));
+    printf("Occurrences de 2 : %d\n", occurrences(TAILLE, t, 2));
+    
+    printf("Croissant ? %s\n", croissant(TAILLE, t) ? "Oui" : "Non");
+    printf("Croissant jusqu'a (indice) : %d\n", croissantjusqua(TAILLE, t));
+    
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- EXERCICE 2 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Exercice 2 : Représentation binaire</h2>
+                </div>
+                <div class="section-content">
+                    <div class="info-box">
+                        Convention : Index 0 = bit de poids fort (MSB), Index TAILLE-1 = bit de poids faible (LSB).<br>
+                        TAILLE doit être un multiple de 4 pour l'affichage.
+                    </div>
+
+                    <div id="q21">
+                        <h3>Q2.1 - Q2.5 : Affichage et utilitaires</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">binary_utils.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#define TAILLE 8 // Multiple de 4
+
+// Q2.2 : Affiche par groupe de 4
+void affiche(int rep[]) {
+    for (int i = 0; i < TAILLE; i++) {
+        printf("%d", rep[i]);
+        if ((i + 1) % 4 == 0 && i != TAILLE - 1) {
+            printf(" ");
+        }
+    }
+    printf("\n");
+}
+
+// Q2.3
+void copie(int src[], int dst[]) {
+    for (int i = 0; i < TAILLE; i++) dst[i] = src[i];
+}
+
+// Q2.4
+void zero(int dst[]) {
+    for (int i = 0; i < TAILLE; i++) dst[i] = 0;
+}
+
+// Q2.5
+void inverse(int rep[]) {
+    for (int i = 0; i < TAILLE; i++) rep[i] = rep[i] == 0 ? 1 : 0;
+}
+
+int main(void) {
+    int bin[TAILLE] = {0, 1, 1, 0, 1, 1, 1, 0}; // 0110 1110
+    printf("Initial : ");
+    affiche(bin);
+    
+    int cpy[TAILLE];
+    copie(bin, cpy);
+    inverse(cpy);
+    printf("Inverse : ");
+    affiche(cpy);
+    
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+
+                    <div id="q26" style="margin-top: 20px;">
+                        <h3>Q2.6 - Q2.8 : Conversions Entier &lt;-&gt; Binaire</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">binary_convert.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#include &lt;assert.h&gt;
+#include &lt;math.h&gt; // Pour pow si besoin, mais on utilise les décalages
+
+#define TAILLE 8
+
+void zero(int dst[]);
+void affiche(int rep[]);
+
+// Q2.6 : Entier -> Binaire (non signé)
+void representation(int n, int rep[]) {
+    assert(n >= 0);
+    zero(rep);
+    for (int i = TAILLE - 1; i >= 0; i--) {
+        rep[i] = n % 2;
+        n = n / 2;
+    }
+}
+
+// Q2.7 : Binaire -> Entier non signé
+int valeur_non_signee(int rep[]) {
+    int val = 0;
+    int p = 1; // 2^0
+    for (int i = TAILLE - 1; i >= 0; i--) {
+        val += rep[i] * p;
+        p *= 2;
+    }
+    return val;
+}
+
+// Q2.8 : Binaire -> Entier signé (Complément à 2)
+int valeur_signee(int rep[]) {
+    if (rep[0] == 0) return valeur_non_signee(rep);
+    
+    // Si signe négatif (MSB=1)
+    // Valeur = - (2^N) + valeur_non_signee
+    // Ou : -1 * (valeur_non_signee(complement_à_1) + 1)
+    // Méthode simple : - (2^(TAILLE-1)) * rep[0] + reste
+    int val = 0;
+    int p = 1;
+    for (int i = TAILLE - 1; i >= 1; i--) {
+        val += rep[i] * p;
+        p *= 2;
+    }
+    return val - rep[0] * p;
+}
+
+int main(void) {
+    int rep[TAILLE];
+    
+    representation(25, rep);
+    printf("25 en binaire : ");
+    affiche(rep);
+    printf("Retour (non signe) : %d\n", valeur_non_signee(rep));
+    
+    // Test complément à 2 pour -1 (0b1111...111)
+    rep[0]=1; rep[1]=1; rep[2]=1; rep[3]=1; rep[4]=1; rep[5]=1; rep[6]=1; rep[7]=1;
+    printf("Representation -1 : ");
+    affiche(rep);
+    printf("Valeur signee : %d\n", valeur_signee(rep));
+    
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+
+                    <div id="q29" style="margin-top: 20px;">
+                        <h3>Q2.9 - Q2.13 : Opérations Arithmétiques</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">binary_arith.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#define TAILLE 8
+
+void zero(int dst[]);
+void copie(int src[], int dst[]);
+void affiche(int rep[]);
+
+// Q2.9 : Successeur (++)
+void succ(int rep[]) {
+    int retenue = 1;
+    for (int i = TAILLE - 1; i >= 0 && retenue > 0; i--) {
+        int sum = rep[i] + retenue;
+        rep[i] = sum % 2;
+        retenue = sum / 2;
+    }
+}
+
+// Q2.10 : Représentation signée (Handle negatives)
+void representation_signee(int n, int rep[]) {
+    if (n >= 0) {
+        // Cas simple : comme la représentation non signée
+        zero(rep);
+        for (int i = TAILLE - 1; i >= 0; i--) {
+            rep[i] = n % 2;
+            n = n / 2;
+        }
+    } else {
+        // Complément à 2 : on représente 2^TAILLE + n
+        // Ex: -1 sur 8 bits = 256 - 1 = 255 = 0b11111111
+        unsigned int val = (1 << TAILLE) + n; // 2^TAILLE + n
+        zero(rep);
+        for (int i = TAILLE - 1; i >= 0; i--) {
+            rep[i] = val % 2;
+            val = val / 2;
+        }
+    }
+}
+
+// Q2.11 : Addition
+void add(int a[], int b[], int res[]) {
+    zero(res);
+    int retenue = 0;
+    for (int i = TAILLE - 1; i >= 0; i--) {
+        int sum = a[i] + b[i] + retenue;
+        res[i] = sum % 2;
+        retenue = sum / 2;
+    }
+    // Note: on ignore le dépassement ici (retenue finale)
+}
+
+// Q2.12 : Prédécesseur (--)
+void pred(int rep[]) {
+    // Méthode simple : on ajoute -1
+    // Représentation de -1 : tout à 1
+    int minus_one[TAILLE];
+    for(int i=0; i<TAILLE; i++) minus_one[i] = 1;
+    add(rep, minus_one, rep);
+}
+
+// Q2.13 : Soustraction a - b
+void sub(int a[], int b[], int res[]) {
+    // a - b = a + (-b)
+    // -b est le complément à 2 de b
+    // Pour inverser b : on fait NOT(b) + 1
+    int not_b[TAILLE];
+    copie(b, not_b);
+    // NOT
+    for(int i=0; i<TAILLE; i++) not_b[i] = (not_b[i] == 0) ? 1 : 0;
+    // +1
+    succ(not_b);
+    // Addition
+    add(a, not_b, res);
+}
+
+int main(void) {
+    int a[TAILLE], b[TAILLE], res[TAILLE];
+    
+    representation_signee(5, a);
+    representation_signee(3, b);
+    
+    printf("A (5)    : "); affiche(a);
+    printf("B (3)    : "); affiche(b);
+    
+    add(a, b, res);
+    printf("A + B    : "); affiche(res);
+    
+    sub(a, b, res);
+    printf("A - B    : "); affiche(res);
+    
+    printf("Succ A   : "); succ(a); affiche(a);
+    
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+
+                    <div id="q214" style="margin-top: 20px;">
+                        <h3>Q2.14 - Q2.15 : Décalage et Multiplication</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">binary_mult.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#define TAILLE 8
+
+void zero(int dst[]);
+void add(int a[], int b[], int res[]);
+void copie(int src[], int dst[]);
+void affiche(int rep[]);
+void representation_signee(int n, int rep[]);
+
+// Q2.14 : Décalage à gauche
+void shift_left(int rep[], int decalage) {
+    // On décale les bits vers la gauche (indices décroissants -> croissants)
+    // MSB est à l'index 0.
+    // Décalage à gauche signifie * 2^k en binaire.
+    // Il faut insérer des 0 à droite (à la fin).
+    
+    for (int i = 0; i < TAILLE; i++) {
+        if (i + decalage < TAILLE) {
+            rep[i] = rep[i + decalage];
+        } else {
+            rep[i] = 0;
+        }
+    }
+}
+
+// Q2.15 : Multiplication
+void mult(int a[], int b[], int res[]) {
+    zero(res);
+    int temp[TAILLE];
+    
+    // Algorithme scolaire
+    // On parcourt B de la droite vers la gauche (LSB vers MSB)
+    // Si bit b[i] est 1, on ajoute a décalé de k positions à res.
+    
+    for (int k = 0; k < TAILLE; k++) {
+        // Le bit de b qui nous intéresse est à l'index TAILLE - 1 - k (si 0 est MSB)
+        // Att : si MSB est 0, LSB est TAILLE-1.
+        int idx_b = TAILLE - 1 - k;
+        
+        if (b[idx_b] == 1) {
+            copie(a, temp);
+            shift_left(temp, k);
+            add(res, temp, res);
+        }
+    }
+}
+
+int main(void) {
+    int a[TAILLE], b[TAILLE], res[TAILLE];
+    
+    representation_signee(6, a); // 0110
+    representation_signee(5, b); // 0101
+    
+    printf("A (6)    : "); affiche(a);
+    printf("B (5)    : "); affiche(b);
+    
+    mult(a, b, res);
+    printf("A * B    : "); affiche(res); // Devrait être 30
+    
+    shift_left(a, 1);
+    printf("A << 1   : "); affiche(a); // 12
+    
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- EXERCICE 3 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Exercice 3 : Affichage avancé (Couleurs)</h2>
+                </div>
+                <div class="section-content">
+                    <p class="question-text">Utilisation des codes ANSI pour la couleur. \x1b[ est le caractère d'échappement.</p>
+                    
+                    <div id="q31">
+                        <h3>Q3.1 - Q3.7 : Fonctions de mise en valeur</h3>
+                        <div class="editor-container">
+                            <div class="editor-header">
+                                <span class="file-name">colors.c</span>
+                                <div>
+                                    <button class="btn btn-download" onclick="downloadCode(this)">Télécharger</button>
+                                    <button class="btn btn-run" onclick="runCode(this)">Exécuter</button>
+                                </div>
+                            </div>
+                            <textarea>
+#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+
+#define TAILLE 8
+
+// Q3.1
+void affiche_mev(int n, int mev) {
+    printf("\x1b[%dm%d\x1b[0m", mev, n);
+}
+
+// Q3.2
+void affiche_tabb(int taille, bool tab[]) {
+    for(int i=0; i<taille; i++) {
+        printf("%d ", tab[i]);
+    }
+    printf("\n");
+}
+
+// Q3.3
+void resetb(int taille, bool tab[], bool v) {
+    for(int i=0; i<taille; i++) tab[i] = v;
+}
+
+// Q3.4
+void affiche_tab_mev(int taille, int tab[], bool tabb[], int mev) {
+    for(int i=0; i<taille; i++) {
+        if(tabb[i]) {
+            affiche_mev(tab[i], mev);
+            printf(" ");
+        } else {
+            printf("%d ", tab[i]);
+        }
+    }
+    printf("\n");
+}
+
+// Q3.5 : Mettre en valeur les indices pairs
+void mev_ipairs(int taille, bool tabb[]) {
+    for(int i=0; i<taille; i++) {
+        tabb[i] = (i % 2 == 0);
+    }
+}
+
+// Q3.6 : Mettre en valeur les éléments pairs
+void mev_epairs(int taille, int tab[], bool tabb[]) {
+    for(int i=0; i<taille; i++) {
+        tabb[i] = (tab[i] % 2 == 0);
+    }
+}
+
+// Q3.7 : Mettre en valeur les occurrences
+void occurrencesb(int taille, int tab[], bool tabb[], int element) {
+    for(int i=0; i<taille; i++) {
+        tabb[i] = (tab[i] == element);
+    }
+}
+
+int main(void) {
+    int tab[TAILLE] = {4, 2, 3, 4, 5, 4, 7, 8};
+    bool flags[TAILLE];
+    
+    printf("Test couleur (fond jaune) :\n");
+    affiche_mev(42, 43); // 43 = fond jaune
+    printf("\n\n");
+    
+    printf("Tableau original :\n");
+    for(int i=0; i<TAILLE; i++) printf("%d ", tab[i]);
+    printf("\n");
+    
+    printf("Mise en valeur indices pairs (fond cyan) :\n");
+    mev_ipairs(TAILLE, flags);
+    affiche_tab_mev(TAILLE, tab, flags, 46); // 46 = fond cyan
+    
+    printf("Mise en valeur elements pairs (fond vert) :\n");
+    mev_epairs(TAILLE, tab, flags);
+    affiche_tab_mev(TAILLE, tab, flags, 42); // 42 = fond vert
+    
+    printf("Mise en valeur occurrences de 4 (fond rouge) :\n");
+    occurrencesb(TAILLE, tab, flags, 4);
+    affiche_tab_mev(TAILLE, tab, flags, 41); // 41 = fond rouge
+    
+    return 0;
+}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CONTACT SECTION -->
+            <section id="contact" class="contact-section">
+                <h2 class="contact-title">Prendre rendez-vous</h2>
+                
+                <div class="contact-grid">
+                  <a href="https://docs.google.com/forms/d/e/1FAIpQLSfiOvJG1wicFQY8EQufqy5YxGgTPSFPxdyb-OAtk95SUGxWFA/viewform" target="_blank" class="contact-card">
+                    <h3>Formulaire de retour</h3>
+                    <p>Avis, erreur signalée ou question.</p>
+                    <img class="qr-code" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&color=3d5a80&bgcolor=ffffff&data=https://docs.google.com/forms/d/e/1FAIpQLSfiOvJG1wicFQY8EQufqy5YxGgTPSFPxdyb-OAtk95SUGxWFA/viewform" alt="QR Code Formulaire">
+                    <span class="badge" style="border-color: #3d5a80; color: #3d5a80;">Google Forms ↗</span>
+                  </a>
+
+                  <a href="https://calendly.com/didaskalosmanthanon/30min" target="_blank" class="contact-card">
+                    <h3>Élèves — 30 min</h3>
+                    <p>Créneau individuel de soutien.</p>
+                    <img class="qr-code" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&color=4a7c59&bgcolor=ffffff&data=https://calendly.com/didaskalosmanthanon/30min" alt="QR Code Calendly Élèves">
+                    <span class="badge" style="border-color: #4a7c59; color: #4a7c59;">Calendly ↗</span>
+                  </a>
+
+                  <a href="https://calendly.com/didaskalosmanthanon/appel-pro-formation-ou-collaboration-45-min" target="_blank" class="contact-card">
+                    <h3>Professeurs — 45 min</h3>
+                    <p>Formation ou collaboration pédagogique.</p>
+                    <img class="qr-code" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&color=b8860b&bgcolor=ffffff&data=https://calendly.com/didaskalosmanthanon/appel-pro-formation-ou-collaboration-45-min" alt="QR Code Calendly Pro">
+                    <span class="badge" style="border-color: #b8860b; color: #b8860b;">Calendly ↗</span>
+                  </a>
+
+                  <a href="https://calendly.com/didaskalosmanthanon/point-parents-presentation-de-l-outil-15-min" target="_blank" class="contact-card">
+                    <h3>Parents — 15 min</h3>
+                    <p>Présentation de l'outil & suivi.</p>
+                    <img class="qr-code" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&color=c0392b&bgcolor=ffffff&data=https://calendly.com/didaskalosmanthanon/point-parents-presentation-de-l-outil-15-min" alt="QR Code Calendly Parents">
+                    <span class="badge" style="border-color: #c0392b; color: #c0392b;">Calendly ↗</span>
+                  </a>
+                </div>
+
+                <p class="contact-footer">Scannez le QR code ou cliquez sur la carte pour accéder aux liens.</p>
+              </section>
+
+        </main>
+    </div>
+
+    <!-- CodeMirror Initialization & Logic -->
+    <script>
+        // Initialize all textareas with CodeMirror
+        const editors = [];
+        const textareas = document.querySelectorAll('textarea');
+        
+        textareas.forEach((textarea, index) => {
+            const editor = CodeMirror.fromTextArea(textarea, {
+                mode: "text/x-csrc",
+                theme: "dracula",
+                lineNumbers: true,
+                tabSize: 4,
+                indentUnit: 4,
+                smartIndent: true,
+                lineWrapping: true,
+                matchBrackets: true,
+                autoCloseBrackets: true
+            });
+            editors.push(editor);
+
+            // Create output div after the editor wrapper
+            const wrapper = editor.getWrapperElement();
+            wrapper.style.border = "none";
+            
+            const container = wrapper.parentElement;
+            const outputDiv = document.createElement('div');
+            outputDiv.className = 'output-area';
+            outputDiv.id = `output-${index}`;
+            outputDiv.innerHTML = "<span style='color:#666; font-style:italic;'>// Cliquez sur 'Exécuter' pour voir le résultat ici...</span>";
+            container.appendChild(outputDiv);
+        });
+
+        // Download Function
+        function downloadCode(btn) {
+            const container = btn.closest('.editor-container');
+            const editor = container.querySelector('.CodeMirror').CodeMirror;
+            const filename = container.querySelector('.file-name').innerText;
+            
+            const text = editor.getValue();
+            const blob = new Blob([text], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        // Execute Function (Using Wandbox API)
+        async function runCode(btn) {
+            const container = btn.closest('.editor-container');
+            const editor = container.querySelector('.CodeMirror').CodeMirror;
+            const outputDiv = container.querySelector('.output-area');
+            const code = editor.getValue();
+
+            outputDiv.innerHTML = "<span style='color:#aaa;'>Compilation en cours...</span>";
+
+            // Wandbox API payload
+            const data = {
+                compiler: "gcc-head",
+                code: code,
+                options: "warning,gnu++11"
+            };
+
+            try {
+                const response = await fetch("https://wandbox.org/api/compile.json", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(data),
+                });
+
+                const result = await response.json();
+
+                outputDiv.innerHTML = "";
+                
+                if (result.compiler_message && !result.program_output) {
+                    outputDiv.innerHTML += `<span class="output-error">${escapeHtml(result.compiler_message)}</span>`;
+                } else {
+                    if(result.program_message) {
+                        outputDiv.innerHTML += `<span class="output-log">Program Message: ${escapeHtml(result.program_message)}</span>\n`;
+                    }
+                    if(result.program_output) {
+                         outputDiv.innerHTML += escapeHtml(result.program_output);
+                    }
+                }
+
+            } catch (error) {
+                outputDiv.innerHTML = `<span class="output-error">Erreur de connexion à l'API Wandbox. Vérifiez votre connexion internet ou essayez manuellement.\n${error}</span>`;
+            }
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Sidebar Active Link Logic
+        const sections = document.querySelectorAll('.section');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        window.addEventListener('scroll', () => {
+            let current = "";
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) current = section.getAttribute('id');
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) link.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
